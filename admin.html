@@ -12,7 +12,7 @@ button.d{background:#4a1d28;color:#ffb4bd;width:auto;padding:6px 10px;font-size:
 .row{display:flex;gap:8px;margin-top:8px}.row>*{flex:1}.cust{display:flex;flex-direction:column;gap:6px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px;word-break:break-all}.em{direction:ltr;text-align:left;font-weight:600}
 .tag{font-size:12px;border-radius:8px;padding:2px 8px;white-space:nowrap}.ok{background:#0f3a2c;color:var(--ok)}.exp{background:#4a1d28;color:var(--bad)}.soon{background:#4a3a0f;color:var(--warn)}.perm{background:#1f2d63;color:#9db0ff}
-.btns{display:flex;gap:6px;flex-wrap:wrap}.note{color:var(--mut);font-size:13px}#msg{position:fixed;bottom:14px;inset-inline:14px;background:#1d2750;border:1px solid var(--line);padding:10px 14px;border-radius:12px;display:none;text-align:center}
+.btns{display:flex;gap:6px;flex-wrap:wrap}.note{color:var(--mut);font-size:13px}#msg{z-index:80;position:fixed;bottom:14px;inset-inline:14px;background:#1d2750;border:1px solid var(--line);padding:10px 14px;border-radius:12px;display:none;text-align:center}
 </style></head><body>
 <h1>🔐 MBG TV – لوحة التحكم</h1>
 <div class="card" id="loginBox">
@@ -50,15 +50,10 @@ button.d{background:#4a1d28;color:#ffb4bd;width:auto;padding:6px 10px;font-size:
   <div class="row"><button id="uLoad">تحديث القائمة</button></div>
   <div id="uList" style="margin-top:8px"></div>
 </div>
-<h2>🕌 المساجد</h2>
+<h2>🕌 المساجد والعناوين</h2>
 <div class="card">
-  <div class="note">أضف مسجداً وعنوانه واربطه بإيميل مستخدم أو أكثر؛ يظهر مسجده تلقائياً في التلفزيون وتُحسب مواقيت مدينته.</div>
-  <input id="mqN" placeholder="اسم المسجد" style="margin-top:6px">
-  <input id="mqC" placeholder="المدينة (مثال: Almere)" style="margin-top:8px">
-  <input id="mqA" placeholder="العنوان (شارع ورقم) – اختياري" style="margin-top:8px">
-  <input id="mqE" dir="ltr" placeholder="إيميلات المستخدمين مفصولة بفاصلة" style="margin-top:8px">
-  <div class="row"><button id="mqAdd">+ إضافة مسجد</button></div>
-  <div id="mqList" class="cust" style="margin-top:10px"></div>
+  <div class="note">إدارة كاملة: إضافة وتعديل وحذف المساجد وعناوينها، وربط كل مسجد وعنوان بأي مستخدم. <span id="mqCnt"></span></div>
+  <div class="row"><button id="mqOpen">🕌 فتح إدارة المساجد</button></div>
 </div>
 <h2>🎵🖼 إضافة عناصر (أذان / خلفيات)</h2>
 <div class="card">
@@ -1350,6 +1345,44 @@ module.exports = QRCode;
 var QRCode=req('index'),EC=req('QRErrorCorrectLevel');
 window.MBGQR={svg:function(text,lvl){var q=new QRCode(-1,EC[lvl||'M']);q.addData(String(text));q.make();var n=q.getModuleCount(),b=4,d='';for(var y=0;y<n;y++)for(var x=0;x<n;x++)if(q.isDark(y,x))d+='M'+(x+b)+' '+(y+b)+'h1v1h-1z';var t=n+b*2;return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+t+' '+t+'" shape-rendering="crispEdges"><rect width="'+t+'" height="'+t+'" fill="#fff"/><path d="'+d+'"/></svg>'}};
 })();</script>
+
+<div id="mqPg" style="display:none;position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;padding:14px;max-width:560px;margin-inline:auto">
+  <div id="mqV1">
+    <div class="top" style="margin-bottom:10px"><h1 style="margin:0">🕌 المساجد والعناوين</h1><button class="s" id="mqClose">✕ إغلاق</button></div>
+    <input id="mqSearch" placeholder="🔎 بحث بالاسم أو المدينة أو الإيميل">
+    <div class="row"><button id="mqNew">+ إضافة مسجد</button></div>
+    <div id="mqPgList" class="cust" style="margin-top:12px"></div>
+  </div>
+  <div id="mqV2" style="display:none">
+    <div class="top" style="margin-bottom:10px"><h1 style="margin:0" id="mqEt">مسجد جديد</h1><button class="s" id="mqBack">‹ رجوع</button></div>
+    <div class="card">
+      <div class="note">🕌 المسجد (تُحسب مواقيته من موقعه)</div>
+      <input id="eN" placeholder="اسم المسجد" style="margin-top:6px">
+      <input id="eC" placeholder="المدينة (مثال: Houston, TX)" style="margin-top:8px">
+      <input id="eA" placeholder="عنوان المسجد (شارع ورقم) – اختياري" style="margin-top:8px">
+      <div class="row"><button class="s" id="eGeo" style="width:100%">📍 تحديد الموقع تلقائياً</button></div>
+      <div class="row"><input id="eLat" dir="ltr" placeholder="خط العرض lat" inputmode="decimal"><input id="eLon" dir="ltr" placeholder="خط الطول lon" inputmode="decimal"></div>
+      <div class="row"><input id="eCc" dir="ltr" placeholder="رمز الدولة (us)" maxlength="2"><select id="eTz"></select></div>
+    </div>
+    <div class="card">
+      <label class="top" style="cursor:pointer"><b>🏠 عنوان خاص للمستخدمين المرتبطين</b><input type="checkbox" id="eHome" style="width:auto"></label>
+      <div class="note">يضبط الساعة والطقس وموعد الأذان بتوقيت مدينة المستخدم. ⚠ الملف في مستودع عام: اكتب المدينة فقط (مثال: Friendswood, TX) ولا تكتب عنوان الشارع أو البيت.</div>
+      <div id="eHomeBox" style="display:none">
+        <input id="eHN" placeholder="مدينة المستخدم (للعرض)" style="margin-top:8px">
+        <div class="row"><button class="s" id="eHGeo" style="width:100%">📍 تحديد موقع المدينة</button></div>
+        <div class="row"><input id="eHLat" dir="ltr" placeholder="lat" inputmode="decimal"><input id="eHLon" dir="ltr" placeholder="lon" inputmode="decimal"></div>
+        <div class="row"><select id="eHTz"></select></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="note">👥 المستخدمون المرتبطون (يظهر لهم هذا المسجد والعنوان تلقائياً)</div>
+      <div id="eUsers" class="cust" style="margin-top:6px"></div>
+      <div class="row"><input id="eMail" type="email" dir="ltr" placeholder="إيميل مستخدم"><button class="s" id="eMailAdd" style="flex:0 0 auto">+ ربط</button></div>
+      <div class="row"><select id="ePick"></select><button class="s" id="ePickAdd" style="flex:0 0 auto">+ ربط</button></div>
+    </div>
+    <div class="row"><button id="eSave">💾 حفظ</button><button class="s" id="eCancel" style="flex:0 0 auto">إلغاء</button></div>
+  </div>
+</div>
 <script>
 const OWNER="basemmbgai-beep",REPO="mbg-tv-releases",PATH="licenses.json",API="https://api.github.com/repos/"+OWNER+"/"+REPO+"/contents/"+PATH;
 const $=s=>document.querySelector(s);let sha=null,data={v:2,salt:"mbgtv",licenses:[]},mirror={};
@@ -1435,20 +1468,70 @@ $("#tvPwSave").onclick=async()=>{
 
 const MAPI="https://api.github.com/repos/"+OWNER+"/"+REPO+"/contents/mosques.json";let mSha=null,mData={v:1,mosques:[]};
 async function loadMq(){try{const r=await fetch(MAPI+"?t="+Date.now(),{headers:hdr(),cache:"no-store"});if(r.ok){const j=await r.json();mSha=j.sha;try{mData=JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,"")))))}catch(e){}}if(!mData.mosques)mData.mosques=[]}catch(e){}renderMq()}
-function renderMq(){$("#mqList").innerHTML=mData.mosques.length?mData.mosques.map((m,i)=>'<div class="card" style="margin:0"><div class="top"><b>'+m.name.replace(/</g,"&lt;")+'</b><button class="d" data-mqd="'+i+'">حذف</button></div><div class="note">'+(m.city||"")+(m.addr?" · "+m.addr:"")+' · '+(m.emails||[]).length+' مستخدم</div></div>').join(""):'<div class="note">لا توجد مساجد بعد.</div>'}
+function renderMq(){$("#mqCnt").textContent="("+mData.mosques.length+" مسجد)";mqRender()}
 async function mqSave(){const body={message:"Update mosques",content:btoa(unescape(encodeURIComponent(JSON.stringify(mData,null,1)+"\n")))};if(mSha)body.sha=mSha;
   const r=await fetch(MAPI,{method:"PUT",headers:Object.assign({"Content-Type":"application/json"},hdr()),body:JSON.stringify(body)});
   if(r.status===409||r.status===422){await loadMq();msg("تغيّر الملف، أعدت التحميل. أعد المحاولة");return false}
   if(!r.ok){msg("فشل الحفظ ("+r.status+")");return false}mSha=(await r.json()).content.sha;return true}
 async function geo(q){try{const r=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&q="+encodeURIComponent(q));const g=await r.json();if(g.length)return{lat:+g[0].lat,lon:+g[0].lon,cc:((g[0].address||{}).country_code||"")}}catch(e){}
   try{const r=await fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&name="+encodeURIComponent(q.split(",")[0]));const g=await r.json();if(g.results&&g.results.length){const x=g.results[0];return{lat:x.latitude,lon:x.longitude,cc:(x.country_code||"").toLowerCase()}}}catch(e){}return null}
-$("#mqAdd").onclick=async()=>{
-  const n=$("#mqN").value.trim(),c=$("#mqC").value.trim(),a=$("#mqA").value.trim();if(!n||!c){msg("اكتب اسم المسجد والمدينة");return}
-  msg("جارٍ تحديد الموقع...");const g=await geo((a?a+", ":"")+c)||await geo(c);if(!g){msg("تعذّر تحديد الموقع، تحقق من المدينة");return}
-  const em=$("#mqE").value.split(/[,\s;]+/).map(x=>x.trim().toLowerCase()).filter(x=>/^\S+@\S+\.\S+$/.test(x));const hs=[];for(const e of em)hs.push(await sha256(e));
-  const ex=mData.mosques.find(m=>m.name===n&&m.city===c);if(ex){ex.addr=a;ex.lat=g.lat;ex.lon=g.lon;ex.cc=g.cc;ex.emails=Array.from(new Set((ex.emails||[]).concat(hs)))}else mData.mosques.push({name:n,city:c,addr:a,lat:g.lat,lon:g.lon,cc:g.cc,emails:hs});
-  if(await mqSave()){["mqN","mqC","mqA","mqE"].forEach(i=>$("#"+i).value="");renderMq();msg("تمت إضافة المسجد")}};
-$("#mqList").addEventListener("click",async e=>{const b=e.target.closest("[data-mqd]");if(!b)return;if(!confirm("حذف هذا المسجد؟"))return;mData.mosques.splice(+b.dataset.mqd,1);if(await mqSave()){renderMq();msg("تم الحذف")}});
+
+/* ---------- واجهة إدارة المساجد والعناوين ---------- */
+const MQTZ=["Europe/Amsterdam","Europe/Brussels","Europe/Berlin","Europe/Paris","Europe/London","Europe/Istanbul","Asia/Damascus","Asia/Beirut","Asia/Amman","Asia/Baghdad","Asia/Riyadh","Asia/Dubai","Africa/Cairo","Africa/Casablanca","America/New_York","America/Chicago","America/Denver","America/Los_Angeles","America/Toronto","Australia/Sydney","Asia/Jakarta"];
+let mqEd=null;
+const mqMail=()=>{try{return JSON.parse(LS.g("mbgmqmail")||"{}")}catch(e){return{}}};
+const mailOf=h=>mirror[h]||mqMail()[h]||"";
+const tzOpts=sel=>'<option value="">— اختر التوقيت —</option>'+MQTZ.map(z=>'<option'+(z===sel?' selected':'')+'>'+z+'</option>').join("")+(sel&&MQTZ.indexOf(sel)<0?'<option selected>'+esc2(sel)+'</option>':'');
+function guessTz(cc,lon){cc=(cc||"").toLowerCase();const m={nl:"Europe/Amsterdam",gb:"Europe/London",tr:"Europe/Istanbul",sy:"Asia/Damascus",sa:"Asia/Riyadh",eg:"Africa/Cairo",de:"Europe/Berlin",fr:"Europe/Paris",ae:"Asia/Dubai",iq:"Asia/Baghdad",jo:"Asia/Amman",lb:"Asia/Beirut",ma:"Africa/Casablanca",ca:"America/Toronto",au:"Australia/Sydney",id:"Asia/Jakarta",be:"Europe/Brussels"};if(cc==="us")return lon<-115?"America/Los_Angeles":lon<-102?"America/Denver":lon<-87?"America/Chicago":"America/New_York";return m[cc]||""}
+function mqRender(){const L=$("#mqPgList");if(!L)return;const q=($("#mqSearch").value||"").trim().toLowerCase();
+  const rows=mData.mosques.map((m,i)=>({m,i})).filter(({m})=>!q||(m.name+" "+(m.city||"")+" "+(m.addr||"")+" "+(m.emails||[]).map(mailOf).join(" ")).toLowerCase().indexOf(q)>=0);
+  L.innerHTML=rows.length?rows.map(({m,i})=>{const us=(m.emails||[]).map(h=>mailOf(h)||("مستخدم ("+h.slice(0,6)+"…)"));
+    return '<div class="card" style="margin:0"><div class="top"><b>'+esc2(m.name)+'</b><span class="tag perm">'+(m.emails||[]).length+' مستخدم</span></div>'+
+    '<div class="note">'+esc2(m.city||"")+(m.addr?" · "+esc2(m.addr):"")+'</div>'+
+    '<div class="note" dir="ltr" style="text-align:left">'+(+m.lat).toFixed(4)+', '+(+m.lon).toFixed(4)+(m.tz?" · "+esc2(m.tz):"")+'</div>'+
+    (m.home?'<div class="note">🏠 عنوان المستخدم: '+esc2(m.home.n)+' · '+esc2(m.home.tz||"")+'</div>':'')+
+    (us.length?'<div class="note" dir="ltr" style="text-align:left">'+us.map(esc2).join("<br>")+'</div>':'')+
+    '<div class="btns" style="margin-top:8px"><button class="s" data-mqe="'+i+'">✏ تعديل</button><button class="d" data-mqx="'+i+'">🗑 حذف</button></div></div>'}).join(""):'<div class="note">'+(q?"لا نتائج.":"لا توجد مساجد بعد.")+'</div>'}
+function mqUsers(){const U=$("#eUsers");U.innerHTML=mqEd.emails.length?mqEd.emails.map((u,i)=>'<div class="top card" style="margin:0;padding:8px"><span class="em">'+esc2(u.e||("مستخدم ("+u.h.slice(0,6)+"…)"))+'</span><button class="d" data-ur="'+i+'">✕</button></div>').join(""):'<div class="note">لا يوجد مستخدم مرتبط بعد.</div>'}
+function mqOpenEd(i){const m=i>=0?mData.mosques[i]:{};
+  mqEd={i,emails:(m.emails||[]).map(h=>({h,e:mailOf(h)})),base:m};
+  $("#mqEt").textContent=i>=0?"تعديل مسجد":"مسجد جديد";
+  $("#eN").value=m.name||"";$("#eC").value=m.city||"";$("#eA").value=m.addr||"";$("#eLat").value=m.lat!=null?m.lat:"";$("#eLon").value=m.lon!=null?m.lon:"";$("#eCc").value=m.cc||"";$("#eTz").innerHTML=tzOpts(m.tz||"");
+  const h=m.home;$("#eHome").checked=!!h;$("#eHomeBox").style.display=h?"block":"none";$("#eHN").value=h?h.n:"";$("#eHLat").value=h?h.lat:"";$("#eHLon").value=h?h.lon:"";$("#eHTz").innerHTML=tzOpts(h?h.tz:"");
+  const known=Object.entries(mirror).filter(([k,v])=>v);$("#ePick").innerHTML='<option value="">— اختر من المستخدمين المعروفين —</option>'+known.map(([k,v])=>'<option value="'+k+'">'+esc2(v)+'</option>').join("");
+  $("#eMail").value="";mqUsers();$("#mqV1").style.display="none";$("#mqV2").style.display="block";$("#mqPg").scrollTop=0}
+function mqLink(h,e){if(mqEd.emails.some(u=>u.h===h)){msg("هذا المستخدم مرتبط بالفعل");return}mqEd.emails.push({h,e});mqUsers()}
+$("#mqOpen").onclick=()=>{$("#mqPg").style.display="block";$("#mqV1").style.display="block";$("#mqV2").style.display="none";mqRender()};
+$("#mqClose").onclick=()=>{$("#mqPg").style.display="none"};
+$("#mqSearch").oninput=mqRender;$("#mqNew").onclick=()=>mqOpenEd(-1);
+$("#mqBack").onclick=$("#eCancel").onclick=()=>{$("#mqV2").style.display="none";$("#mqV1").style.display="block"};
+$("#eHome").onchange=()=>{$("#eHomeBox").style.display=$("#eHome").checked?"block":"none"};
+$("#eGeo").onclick=async()=>{const c=$("#eC").value.trim(),a=$("#eA").value.trim();if(!c&&!a){msg("اكتب المدينة أو العنوان");return}msg("جارٍ تحديد الموقع…");const g=await geo((a?a+", ":"")+c)||await geo(c);if(!g){msg("تعذّر تحديد الموقع. أدخل الإحداثيات يدوياً");return}
+  $("#eLat").value=g.lat.toFixed(5);$("#eLon").value=g.lon.toFixed(5);$("#eCc").value=g.cc;const t=guessTz(g.cc,g.lon);if(t&&!$("#eTz").value)$("#eTz").innerHTML=tzOpts(t);msg("تم تحديد الموقع ✓")};
+$("#eHGeo").onclick=async()=>{const c=$("#eHN").value.trim();if(!c){msg("اكتب مدينة المستخدم");return}msg("جارٍ تحديد الموقع…");const g=await geo(c);if(!g){msg("تعذّر تحديد الموقع. أدخل الإحداثيات يدوياً");return}
+  $("#eHLat").value=g.lat.toFixed(4);$("#eHLon").value=g.lon.toFixed(4);const t=guessTz(g.cc,g.lon);if(t)$("#eHTz").innerHTML=tzOpts(t);msg("تم تحديد الموقع ✓");mqEd.hcc=g.cc};
+$("#eMailAdd").onclick=async()=>{const e=$("#eMail").value.trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(e)){msg("إيميل غير صحيح");return}mqLink(await sha256(e),e);$("#eMail").value=""};
+$("#ePickAdd").onclick=()=>{const h=$("#ePick").value;if(!h)return;mqLink(h,mirror[h]||"")};
+$("#eUsers").addEventListener("click",e=>{const b=e.target.closest("[data-ur]");if(!b)return;mqEd.emails.splice(+b.dataset.ur,1);mqUsers()});
+$("#mqPgList").addEventListener("click",async e=>{const b=e.target.closest("[data-mqe],[data-mqx]");if(!b)return;
+  if(b.dataset.mqe!==undefined){mqOpenEd(+b.dataset.mqe);return}
+  const i=+b.dataset.mqx,m=mData.mosques[i];if(!confirm("حذف «"+m.name+"»؟ سيرجع مستخدموه المرتبطون إلى اختيارهم اليدوي."))return;mData.mosques.splice(i,1);if(await mqSave()){renderMq();msg("تم الحذف")}else await loadMq()});
+$("#eSave").onclick=async()=>{
+  const n=$("#eN").value.trim(),c=$("#eC").value.trim(),lat=parseFloat($("#eLat").value),lon=parseFloat($("#eLon").value);
+  if(!n||!c){msg("اكتب اسم المسجد والمدينة");return}
+  if(!isFinite(lat)||!isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180){msg("حدّد الموقع (زر 📍) أو أدخل الإحداثيات");return}
+  const o=Object.assign({},mqEd.base,{name:n,city:c,addr:$("#eA").value.trim(),lat:+lat.toFixed(5),lon:+lon.toFixed(5),cc:($("#eCc").value||"").trim().toLowerCase(),tz:$("#eTz").value||undefined});
+  if(!o.tz)delete o.tz;
+  if($("#eHome").checked){const hn=$("#eHN").value.trim(),hl=parseFloat($("#eHLat").value),ho=parseFloat($("#eHLon").value),tz=$("#eHTz").value;
+    if(!hn||!isFinite(hl)||!isFinite(ho)||!tz){msg("أكمل عنوان المستخدم: المدينة والموقع والتوقيت");return}
+    o.home={n:hn,lat:+hl.toFixed(4),lon:+ho.toFixed(4),tz,cc:(mqEd.hcc||o.cc||"")}}else delete o.home;
+  o.emails=Array.from(new Set(mqEd.emails.map(u=>u.h)));
+  const clash=[];mData.mosques.forEach((m,i)=>{if(i===mqEd.i)return;const x=(m.emails||[]).filter(h=>o.emails.indexOf(h)>=0);if(x.length)clash.push({m,x})});
+  if(clash.length){if(!confirm("بعض المستخدمين مرتبطون بمسجد آخر ("+clash.map(c=>c.m.name).join("، ")+"). نقلهم إلى هذا المسجد؟"))return;clash.forEach(c=>{c.m.emails=c.m.emails.filter(h=>o.emails.indexOf(h)<0)})}
+  const mm=mqMail();mqEd.emails.forEach(u=>{if(u.e)mm[u.h]=u.e});LS.s("mbgmqmail",JSON.stringify(mm));
+  const dup=mData.mosques.findIndex((m,i)=>i!==mqEd.i&&m.name===n&&m.city===c);if(dup>=0){msg("يوجد مسجد بنفس الاسم والمدينة");return}
+  if(mqEd.i>=0)mData.mosques[mqEd.i]=o;else mData.mosques.push(o);
+  if(await mqSave()){renderMq();$("#mqV2").style.display="none";$("#mqV1").style.display="block";msg("✓ تم الحفظ")}else await loadMq()};
 
 /* ---------- عناصر الوسائط: أذان / خلفيات (media.json) ---------- */
 const MIAPI="https://api.github.com/repos/"+OWNER+"/"+REPO+"/contents/";let miSha=null,miData={v:1,adhan:[],wall:[]};
