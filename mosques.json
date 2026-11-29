@@ -1,0 +1,23 @@
+{
+ "v": 1,
+ "mosques": [
+  {
+   "name": "Clear Lake Islamic Center - Masjid",
+   "city": "Houston, TX",
+   "addr": "17511 El Camino Real, Houston, TX 77058",
+   "lat": 29.5617,
+   "lon": -95.1263,
+   "cc": "us",
+   "home": {
+    "n": "Friendswood, TX",
+    "lat": 29.5294,
+    "lon": -95.201,
+    "tz": "America/Chicago",
+    "cc": "us"
+   },
+   "emails": [
+    "6735058b5302366255af64e901728ccdcf2b565d6d9b244ea83c06168de94c99"
+   ]
+  }
+ ]
+}
