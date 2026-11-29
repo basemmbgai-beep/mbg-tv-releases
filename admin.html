@@ -60,6 +60,16 @@ button.d{background:#4a1d28;color:#ffb4bd;width:auto;padding:6px 10px;font-size:
   <div class="row"><button id="mqAdd">+ إضافة مسجد</button></div>
   <div id="mqList" class="cust" style="margin-top:10px"></div>
 </div>
+<h2>🎵🖼 إضافة عناصر (أذان / خلفيات)</h2>
+<div class="card">
+  <div class="note">ارفع صوت أذان أو خلفية جديدة. «أساسي» = يُنزَّل مع النسخة الكاملة. غير الأساسي يُنزَّل عند اختيار المستخدم له فقط، ويُحذف القديم منه عند اختيار غيره.</div>
+  <select id="miT" style="margin-top:8px"><option value="adhan">🔔 صوت أذان (mp3)</option><option value="wall">🖼 خلفية (webp / jpg / png — أعلى دقة)</option></select>
+  <input id="miN" placeholder="الاسم الظاهر للمستخدم (مثال: أذان القدس)" style="margin-top:8px">
+  <input id="miF" type="file" accept="audio/mpeg,.mp3,image/*" style="margin-top:8px">
+  <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input id="miE" type="checkbox" style="width:auto"> ✅ أساسي (ينزل مع النسخة الكاملة)</label>
+  <div class="row"><button id="miAdd">⬆ رفع وإضافة</button></div>
+  <div id="miList" class="cust" style="margin-top:10px"></div>
+</div>
 <h2>🔐 كلمة سر لوحة Admin في التلفزيون</h2>
 <div class="card">
   <div class="note">اضغط اللوغو 10 مرات في التلفزيون ← حساب Admin. اكتب هنا كلمة سر جديدة (10 أحرف على الأقل) ثم احفظ؛ تنتقل للتلفزيون خلال دقائق.</div>
@@ -1439,6 +1449,42 @@ $("#mqAdd").onclick=async()=>{
   const ex=mData.mosques.find(m=>m.name===n&&m.city===c);if(ex){ex.addr=a;ex.lat=g.lat;ex.lon=g.lon;ex.cc=g.cc;ex.emails=Array.from(new Set((ex.emails||[]).concat(hs)))}else mData.mosques.push({name:n,city:c,addr:a,lat:g.lat,lon:g.lon,cc:g.cc,emails:hs});
   if(await mqSave()){["mqN","mqC","mqA","mqE"].forEach(i=>$("#"+i).value="");renderMq();msg("تمت إضافة المسجد")}};
 $("#mqList").addEventListener("click",async e=>{const b=e.target.closest("[data-mqd]");if(!b)return;if(!confirm("حذف هذا المسجد؟"))return;mData.mosques.splice(+b.dataset.mqd,1);if(await mqSave()){renderMq();msg("تم الحذف")}});
+
+/* ---------- عناصر الوسائط: أذان / خلفيات (media.json) ---------- */
+const MIAPI="https://api.github.com/repos/"+OWNER+"/"+REPO+"/contents/";let miSha=null,miData={v:1,adhan:[],wall:[]};
+const b64s=t=>btoa(unescape(encodeURIComponent(t)));
+async function loadMi(){try{const r=await fetch(MIAPI+"media.json?t="+Date.now(),{headers:hdr(),cache:"no-store"});if(r.ok){const j=await r.json();miSha=j.sha;try{miData=JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,"")))))}catch(e){}}}catch(e){}miData.adhan=miData.adhan||[];miData.wall=miData.wall||[];renderMi()}
+function renderMi(){const L=[].concat(miData.adhan.map((x,i)=>({t:"adhan",i,x})),miData.wall.map((x,i)=>({t:"wall",i,x})));
+  $("#miList").innerHTML=L.length?L.map(o=>'<div class="card" style="margin:0"><div class="top"><b>'+(o.t==="adhan"?"🔔 ":"🖼 ")+String(o.x.name||o.x.id||o.x.file).replace(/</g,"&lt;")+'</b><button class="d" data-mid="'+o.t+':'+o.i+'">حذف</button></div><label class="note" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-mie="'+o.t+':'+o.i+'" style="width:auto"'+(o.x.essential!==false?" checked":"")+'> أساسي</label></div>').join(""):'<div class="note">لا توجد عناصر مضافة بعد. (الأصوات والخلفيات الموجودة أصلاً في البرنامج كلها أساسية.)</div>'}
+async function miSave(){const body={message:"Update media.json",content:b64s(JSON.stringify(miData,null,1)+"\n")};if(miSha)body.sha=miSha;
+  const r=await fetch(MIAPI+"media.json",{method:"PUT",headers:Object.assign({"Content-Type":"application/json"},hdr()),body:JSON.stringify(body)});
+  if(r.status===409||r.status===422){await loadMi();msg("تغيّر الملف، أعدت التحميل. أعد المحاولة");return false}
+  if(!r.ok){msg("فشل الحفظ ("+r.status+")");return false}miSha=(await r.json()).content.sha;return true}
+const fileB64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]);r.onerror=no;r.readAsDataURL(f)});
+async function putFile(path,b64){let sha;try{const g=await fetch(MIAPI+path+"?t="+Date.now(),{headers:hdr(),cache:"no-store"});if(g.ok)sha=(await g.json()).sha}catch(e){}
+  const body={message:"Add "+path,content:b64};if(sha)body.sha=sha;
+  const r=await fetch(MIAPI+path,{method:"PUT",headers:Object.assign({"Content-Type":"application/json"},hdr()),body:JSON.stringify(body)});return r.ok}
+async function delFile(path){try{const g=await fetch(MIAPI+path+"?t="+Date.now(),{headers:hdr(),cache:"no-store"});if(!g.ok)return true;const sha=(await g.json()).sha;
+  const r=await fetch(MIAPI+path,{method:"DELETE",headers:Object.assign({"Content-Type":"application/json"},hdr()),body:JSON.stringify({message:"Remove "+path,sha})});return r.ok}catch(e){return false}}
+$("#miAdd").onclick=async()=>{
+  const t=$("#miT").value,n=$("#miN").value.trim(),f=$("#miF").files[0];
+  if(!n||!f){msg("اكتب الاسم واختر الملف");return}
+  const ext=(f.name.split(".").pop()||"").toLowerCase();
+  if(t==="adhan"&&ext!=="mp3"){msg("الأذان يجب أن يكون mp3");return}
+  if(t==="wall"&&!["webp","jpg","jpeg","png"].includes(ext)){msg("الخلفية: webp أو jpg أو png");return}
+  if(f.size>45*1024*1024){msg("الملف كبير (الحد 45 ميغا)");return}
+  const base=f.name.replace(/\.[^.]+$/,"").toLowerCase().replace(/[^a-z0-9_-]+/g,"_").replace(/^_+|_+$/g,"").slice(0,32)||("item"+Date.now().toString(36));
+  const id=t==="adhan"?base:base,fname=t==="adhan"?id+".mp3":id+"."+ext;
+  if((t==="adhan"?miData.adhan:miData.wall).some(x=>(x.id||x.file)===(t==="adhan"?id:fname))){msg("يوجد عنصر بنفس الاسم، غيّر اسم الملف");return}
+  msg("جارٍ الرفع…");$("#miAdd").disabled=true;
+  try{const ok=await putFile((t==="adhan"?"adhan/":"wall/")+fname,await fileB64(f));
+    if(!ok){msg("فشل رفع الملف (تحقق من المفتاح)");return}
+    if(t==="adhan")miData.adhan.push({id,name:n,essential:$("#miE").checked});else miData.wall.push({file:fname,name:n,essential:$("#miE").checked});
+    if(await miSave()){$("#miN").value="";$("#miF").value="";$("#miE").checked=false;renderMi();msg("✅ تمت الإضافة"+($("#miE").checked?"":" (غير أساسي)"))}
+  }catch(e){msg("تعذّر الرفع")}finally{$("#miAdd").disabled=false}};
+$("#miList").addEventListener("click",async e=>{const b=e.target.closest("[data-mid]");if(!b)return;const [t,i]=b.dataset.mid.split(":");const arr=t==="adhan"?miData.adhan:miData.wall,x=arr[+i];if(!x||!confirm("حذف «"+(x.name||"")+"» نهائياً؟"))return;
+  await delFile((t==="adhan"?"adhan/"+x.id+".mp3":"wall/"+x.file));arr.splice(+i,1);if(await miSave()){renderMi();msg("تم الحذف")}});
+$("#miList").addEventListener("change",async e=>{const c=e.target.closest("[data-mie]");if(!c)return;const [t,i]=c.dataset.mie.split(":");const x=(t==="adhan"?miData.adhan:miData.wall)[+i];if(!x)return;x.essential=c.checked;if(await miSave())msg(c.checked?"أصبح أساسياً":"أصبح غير أساسي")});
 const APKURL="https://github.com/basemmbgai-beep/mbg-tv-releases/raw/main/MBG-TV.apk";
 async function loadVer(){
   const R="https://api.github.com/repos/basemmbgai-beep/mbg-tv-releases/";let v={},size=0,date="";
@@ -1469,7 +1515,7 @@ async function loadUsers(){
   }catch(e){$("#uList").textContent="تعذّر الاتصال"}
 }
 $("#uLoad").onclick=loadUsers;
-async function start(){if(!tok()){$("#tokBox").style.display="block";return}$("#tokBox").style.display="none";if(await load()){$("#app").style.display="block";render();loadCfg();loadMq();loadVer()}else $("#tokBox").style.display="block"}
+async function start(){if(!tok()){$("#tokBox").style.display="block";return}$("#tokBox").style.display="none";if(await load()){$("#app").style.display="block";render();loadCfg();loadMq();loadMi();loadVer()}else $("#tokBox").style.display="block"}
 $("#saveTok").onclick=()=>{const v=$("#tok").value.trim();if(!v){msg("الصق المفتاح");return}LS.s("mbgadmtok",v);$("#tok").value="";start()};
 $("#forget").onclick=()=>{LS.d("mbgadmtok");location.reload()};
 const AUTH={u:"mbg.tv.android@gmail.com",salt:"2ff7e8a86639dd7da50be6835d986137",it:200000,h:"dc662abd46cd8d75dc0302c291d34dba338b00aa53bf56791d4cf67c764de20f"};
