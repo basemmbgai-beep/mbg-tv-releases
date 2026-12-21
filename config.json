@@ -3,5 +3,5 @@
  "email": "mbg.tv.android@gmail.com",
  "phone": "0031617181957",
  "adminPhone": "0031617181957",
- "regUrl": ""
+ "regUrl": "https://mbg-tv-admin-default-rtdb.europe-west1.firebasedatabase.app"
 }
